@@ -1,0 +1,216 @@
+---
+title: '602: Problem Set #3'
+author: "Jaclynn Martinez"
+date: "2026-11-30"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+setwd("C:/Users/jacly/Downloads/POLS-309")
+library(tidyverse)
+library(ggplot2)
+library(dplyr)
+set.seed(92759)
+```
+
+# Part 1: Paper Analysis
+
+### 1.1 Research Goals:
+
+The authors research goal is to make a causal claim between roll-call ideological extremity and incumbent vote share. The authors state their main objective several times throughout the beginning of the article. They also are clear in their literature review to state the gaps in the current research which they claim past literature failed to explain legislative voting systematically, and failed to view the relationship across time and house members, particularly members considered 'safe'. Thus, their goal was to analyze the effect roll-call ideological extremity had on electoral outcomes for the incumbent house member, both those considered 'safe' and 'marginal'.
+
+The authors clearly stated their objective, and the gaps in the literature they hoped to fill.
+
+### 1.2 Estimands:
+
+The theoretical estimand would be incumbent members of the house of representatives in the U.S. through the election years 1956-1996. They do not provide any information that they narrowed their population down. Thus the empirical estimand becomes information that was excluded from the population such as:\
+- the authors do not report challenger spending for elections prior to 1980 as the Federal Elections Commission did not start reporting spending until that year.\
+- They do not analyze the year 1962, due to the reapportionment/ redistricting that followed the supreme court case Baker v. Carr.\
+-This case also effected the *Presidential Vote* predictor for years 1964 and 1966, and thus these years do not follow the "two most recent elections" and instead use the most recent presidential election.\
+These changes create the empirical estimand for the paper.\
+In regard to what the author could do better, they could clarify the empirical estimand more. In regards to states, or congress terms that house members belonged to. They do well in stating the limitations of their data and the exclusions they had to make following important, not normal years — such as 1962.
+
+### 1.3 Identification Strategy:
+
+The authors use regression analysis and an endogenous switching regime regression to show the relationship between vote share and their main predictor, roll-call ideological extremity. Furthermore, in their model, they add many controls to account for factors that could effect vote share besides roll-call ideological extremity.
+
+They address two assumptions in their article, the first being that there exists an ideological difference between democrats and republicans. In the sense that democrats will be liberal and republicans will be conservative. The second assumption is that voters vote for candidates based on ideology. Ideology matters as a basis for ideological extremity that the authors are arguing cause a loss in vote share.
+
+### 1.4 Assessment of Findings:
+
+Through their estimators, the authors did find support for their theory that roll-call ideological extremity caused lower vote share for an incumbent member of the house. Their coefficients were able to be read because they added controls to highlight the effect of their main independent variable (roll-call). These controls will allow for stronger causal claims between the main predictor and outcome as the controls work to mitigate confounding effects. The model does well in accounting for well known factors/controls from the literature that effect vote share in congressional research such as challenger spending, presidential vote, challenger quality, etc.
+
+They do not specify which or how many house members are included in the study, but assuming all incumbents, then that would make the study generalizable enough for future research on the house of representatives.
+
+As for the data used, they mention The Americans for Democratic Action (ADA) as their source for *roll-call ideological extremity*. They used the scores from this source to measure the liberal positions taken by a member in the house. For republicans, because they are assumed to lean conservative, the authors subtract the liberal score from 100, to get the republican estimate. This measurement relies on the idea that if a member did not take a liberal stance then they are not a democrat, as follows by one of their key assumptions in the article. This assumption may be one of the key aspects of the article that may not follow real-world applications, as conservative democrats and liberal republicans can/do exist.
+
+### 1.5 Broader Contribution:
+
+This study aimed to solidify the relationship between incumbent electoral performance and roll-call support for their party. Their work now adds to the literature by looking at roll-call ideological extremity across time and across safe and marginal house members, an aspect of research the authors felt were missing from congressional research literature. Through their analysis that includes these missing aspects, they have now provided stronger evidence to the claim that house members *should* concern themselves with legislative voting and that it *does* matter when they are running for re-election.
+
+# Part 2: Data Analysis
+
+### 2.a
+
+```{r}
+df<- read.csv("C:/Users/jacly/Downloads/POLS-309/thermometers_hw03.csv")
+
+#cleaning columns
+df<-df%>%
+  filter(!is.na(ft_police) & ft_police != "") %>%
+  filter(!is.na(ft_muslim) & ft_muslim != "")
+
+#converting to factor and setting reference category
+df$party_id<-factor(df$party_id, levels= c("Democrat", "Republican", "Independent","Other", "Not Sure"))
+  
+
+```
+
+### 2.b
+
+```{r}
+# creating a linear regression model
+modelb<- lm(ft_police~party_id, data=df)
+summary(modelb)
+# Interpreting coefficients: I added each coefficient to the baseline/intercept. 
+# 67.8306 + coefficient 
+
+#Double checking sample means
+#tapply(df$ft_police, df$party_id, mean)
+
+```
+
+The intercept represents party_id being Democrat; when a respondent is a democrat they feel an average of 68 points on the feeling thermometer in regards to the police. When a respondent identifies as a Republican they feel an average of 87 points on the feeling thermometer in regards to the police. Very 'warmly'! When a respondent is an Independent, they feel an average of 74 points on the feeling thermometer in regards to the police. Slightly warmer than democrats. Finally, when a respondent is labelled as 'Other', they feel an average of 72 points on the feeling thermometer in regards to the police. (47 observations were removed from the regression model that corresponded to respondents that were marked as 'Not Sure' for party label. This was done by the lm function.)
+
+The coefficients are the difference in means relative to the reference category, 67.8. To find the sample mean of each group I would add the intercept/reference category to the coefficient given by the lm summary.
+
+### 2.c
+
+```{r}
+#pooled regression model
+pool<- lm(ft_police~ ft_muslim, data=df)
+summary(pool)
+
+#party fixed effects model
+fixed<- lm(ft_police~ft_muslim+party_id, data=df)
+summary(fixed)
+
+```
+
+ft_muslim coefficient Pooled regression: -0.085 Fixed Effects: 0.014
+
+The coefficients are different because of the lack/inclusion of party_id in the models. For the fixed effects model, party_id becomes a control. Party_id could be a potential confounder and by adding it to the model it allows for a better estimate of the relationship between feelings towards Muslims and feelings towards the police. Thus, the pooled regression that lacks any controls, may have a less accurate/biased coefficient that does not describe the relationship between feelings towards Muslims and feelings towards the police *as well* as the fixed effects model.
+
+### 2.d
+
+```{r}
+#demeaning by party_id
+df<-df%>%
+  group_by(party_id)%>%
+  mutate(d.ft_muslim= ft_muslim- mean(ft_muslim,na.rm=TRUE))%>%
+  mutate(d.ft_police=ft_police-mean(ft_police, na.rm=TRUE))%>%
+  ungroup()
+
+#calculate variance for the demeaned variables
+var(df$d.ft_muslim)
+modeld<- lm(d.ft_police~d.ft_muslim,data=df)
+summary(modeld)
+
+#finding within party variance 
+var(df$d.ft_muslim)/var(df$ft_muslim)
+
+```
+
+ft_muslim fixed effects slope: 0.014 ft_muslim demeaned slope: 0.017 They are both very small numbers and differ by 0.003 points. This is due to the fact that both fixed effects and demeaned variables use within group variation. Within party variance of ft_muslim is 0.84. Fixed effects uses within-party variance to estimate the ft_muslim coefficient. The between party variance is within the party_id fixed effects.
+
+### 2.e
+
+```{r}
+#pooled model
+pooled.e<-lm(ft_police~ft_muslim, data=df)
+summary(pooled.e)
+#fixed effect model: party_id
+fe.e <- lm(ft_police ~ ft_muslim + party_id, data = df)
+summary(fe.e)
+#fixed effect model: neighborhood
+fe.n<-lm(ft_police~ft_muslim+ neighborhood, data=df)
+summary(fe.e)
+
+
+```
+
+Pooled: slope std. error ft_muslim -0.08505 0.01159
+
+fixed effects :party_id slope std.error ft_muslim 0.01397 0.01212
+
+fixed effects :neighborhood slope std.error ft_muslim -0.079889 0.029621
+
+Standard errors grow bigger as fixed effects increase.\
+Because fixed effects relies on within-group variance, and the variance within a group is small, there is less precision to each model; this leads to large standard errors.
+
+### 2.f
+
+```{r}
+# fixed effects with added controls
+fe.p.f <- lm(ft_police ~ ft_muslim + party_id+educ+
+               race+sex, data = df)
+summary(fe.p.f)
+```
+
+ft_muslim 0.03991 compared to the party fixed effects slope (0.01397), the slope increased. This shows that the model with only party_id as a control did not account for the additional confounding by the variables listed in this new model. If the coefficient had not changed, then it could be said that party_id as a control accurately catches the above confounding variables in the relationship between ft_muslim and ft_police. And adding them as controls is unneeded. It can not be said,however, that they are not confounders; only that the confounding is captured by party_id sufficiently.
+
+### 2.g
+
+```{r}
+#having slope differ by party: Interaction model
+Int.g<- lm(ft_police~ft_muslim*party_id, data=df)
+summary(Int.g)
+
+#ft_muslim = party_idDemocrat
+#0.052
+
+#ft_muslim + ft_muslim:party_idRepublican
+#0.05214 -0.01157= 0.040
+#ft_muslim + ft_muslim:party_idIndpendent 
+#0.05214 -0.07650= -0.024
+#ft_muslim + ft_muslim:party_idOther
+#0.05214 -0.18446= -0.13
+                                
+```
+
+```{r}
+# computing anova for the f-test. 
+#null hypothesis: slopes are the same for every party 
+#fe.p = fixed effects model from part (e)
+anova(fe.e, Int.g)
+
+```
+
+The f-test comes out to be statistically significant, allowing us to reject the null. This tells us that slope do differ by party id.
+
+```{r}
+#r^2 
+pooled.e<-lm(ft_police~ft_muslim, data=df)
+summary(pooled.e)$r.squared
+#fixed effect model: party_id
+fe.p <- lm(ft_police ~ ft_muslim + party_id, data = df)
+summary(fe.p)$r.squared
+#Interaction model:
+Int.g<- lm(ft_police~ft_muslim*party_id, data=df)
+summary(Int.g)$r.squared
+
+#RMSE 
+rmse<- function(model)sqrt(mean(residuals(model)^2))
+rmse(pooled.e)
+rmse(fe.p)
+rmse(Int.g)
+```
+
+r\^2 pooled model: 0.01138104 r\^2 fixed effects model: 0.1035015 r\^2 interaction model: 0.1059881
+
+RMSE pooled model: 24.44198 RMSE fixed effects model: 23.24343 RMSE interaction model: 23.21117
+
+The interaction model has the best r\^2 score, and the lowest RMSE score. Because of this and the statistically significant f-test, we can conclude that the common-slope restriction is not supported.
+
+The slopes are statistically different, however the slope differences are very small. Thus, they may not have any real world effect.
